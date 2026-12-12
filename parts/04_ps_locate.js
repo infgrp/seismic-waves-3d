@@ -17,12 +17,13 @@ function setStages3() {
 }
 const NX3 = 64, NY3 = 5, NZ3 = 5, X0 = -15, XL = 30;
 function buildPS() {
-  setStages3(); S3 = {};
+  realReset(); setStages3(); S3 = {};
   const n = NX3 * NY3 * NZ3; S3.p = new Dyn(sphereM(6), n, "#9fb4cc", INFO.ptl); S3.s = new Dyn(sphereM(6), n, "#9fb4cc", INFO.ptl);
   for (const [k, y] of [["p", 2.7], ["s", -2.7]]) {
     const pl = B.MeshBuilder.CreateBox("pl" + k, { width: 0.3, height: 2.6, depth: 2.6 }, scene); pl.material = M("#ffd24a", { e: 0.35 }); pl.position.set(X0 - 0.5, y, 0); pl.metadata = { info: INFO.src3 }; S3["pl" + k] = pl;
     const sm = B.MeshBuilder.CreateBox("sm" + k, { width: 0.7, height: 1.1, depth: 1.1 }, scene); sm.material = own("sm" + k, "#e8eef6", 0.25); sm.position.set(X0 + XL + 0.8, y, 0); sm.metadata = { info: INFO.seis }; S3["sm" + k] = sm;
-    const fr = B.MeshBuilder.CreateBox("fr" + k, { width: XL + 0.6, height: 2.7, depth: 2.7 }, scene); fr.position.set(0, y, 0); fr.material = M(PS.liquid ? "#3d7fd0" : "#8f7a5c", { a: PS.liquid ? 0.16 : 0.1, e: 0.3 }); fr.isPickable = false;
+    const fr = B.MeshBuilder.CreateBox("fr" + k, { width: XL + 0.6, height: 2.7, depth: 2.7 }, scene); fr.position.set(0, y, 0); fr.material = isReal() && !PS.liquid ? rockMat("ph_rock_face.jpg", 6, 0.3) : M(PS.liquid ? "#3d7fd0" : "#8f7a5c", { a: PS.liquid ? (isReal() ? 0.26 : 0.16) : 0.1, e: 0.3, s: PS.liquid ? 0.9 : 0.3 }); fr.isPickable = false;
+    if (isReal()) { const sl = B.MeshBuilder.CreateBox("slab" + k, { width: XL + 2.4, height: 0.5, depth: 3.6 }, scene); sl.position.set(0.2, y - 1.72, 0); sl.material = rockMat("ph_dark_rock.jpg", 8); sl.isPickable = false; }
   }
   const ar = (y, hex) => { const t = tube([v3(-6, y, 0), v3(5, y, 0)], () => 0.07, M(hex, { e: 0.7 })), c = B.MeshBuilder.CreateCylinder("ah", { height: 0.6, diameterTop: 0, diameterBottom: 0.36 }, scene); c.material = M(hex, { e: 0.7 }); c.rotation.z = -Math.PI / 2; c.position.set(5.3, y, 0); c.isPickable = false; };
   ar(4.75, CP); ar(-0.65, CS);
@@ -108,7 +109,7 @@ function buildLocate() {
   const pick = []; for (const c of cand) { const d = c.v.subtract(e.scale(V.Dot(c.v, e))).normalize(); if (pick.every((p) => V.Dot(p.d, d) < 0.45 && Math.abs(p.dl - c.dl) > 5)) pick.push({ ...c, d }); if (pick.length === 3) break; }
   for (const c of cand) { if (pick.length >= 3) break; if (!pick.find((p) => p.n === c.n)) pick.push(c); }
   const qr = viewQuat(q.lat, q.lon, 22);
-  const g = globeMesh(); g.rotationQuaternion = qr; g.metadata = { info: INFO.surf };
+  realReset(); const g = globeMesh(); g.rotationQuaternion = qr; g.metadata = { info: INFO.surf }; dressGlobe(g, { spin: true });
   const wv = (v) => { const o = new V(); v.rotateByQuaternionToRef(qr, o); return o; };
   S4 = { w, q, e: wv(e), st: pick.map((p, i) => { const f = Math.round(p.dl * 2), tP = w.tP[f], tS = w.tS[f]; return { ...p, w: wv(p.v), tP: lerp(w.tP[Math.floor(p.dl * 2)], w.tP[Math.ceil(p.dl * 2)], p.dl * 2 - Math.floor(p.dl * 2)), tS: lerp(w.tS[Math.floor(p.dl * 2)], w.tS[Math.ceil(p.dl * 2)], p.dl * 2 - Math.floor(p.dl * 2)), col: SCOL[i] }; }) };
   const tA = Math.max(...S4.st.map((s) => s.tS)) / 60; S4.tA = tA;

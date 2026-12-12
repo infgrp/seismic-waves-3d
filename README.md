@@ -30,11 +30,21 @@ Babylon.js 단일 페이지이며 백엔드는 없습니다. `index.html` 과 `t
 - 탭 ③의 속도는 고체 V_P = 6.0, V_S = 3.5 km/s, 액체(물) V_P = 1.5 km/s 이고 파의 모양·진폭은 과장했다. 탭 ④의 지진 기록 모양은 예시이며 도착 시각만 계산값이다.
 - 지각은 PREM 값(24 km)으로 그렸다. 층별 온도·밀도 설명은 교과서 수준의 대략값이다.
 
+## 겉모습: 사실적으로 ↔ 구분 색으로
+
+오른쪽 위 단추로 바꾼다. 기본은 **사실적으로**이고 주소에 `?look=flat` 을 붙이면 구분 색으로 연다. 계산·움직임·그래프는 두 보기에서 같다.
+
+- 지구 겉: 지형 요철, 바다 반짝임, 천천히 도는 구름층, 푸른 대기 테두리, 별 배경.
+- 잘린 단면: 지각은 암석 사진, 맨틀은 달궈진 감람암(깊을수록 밝다), 외핵은 흐르는 쇳물(무늬가 천천히 움직여 액체임을 보인다), 내핵은 하얗게 달궈진 고체 금속. 탭 ②에서는 지진파 경로가 잘 보이게 단면을 절반 밝기로 낮췄다.
+- 단면의 색과 밝기는 온도의 느낌을 나타낸 그림이며 실제 눈에 보이는 모습이나 측정값이 아니다.
+
 ## 고치는 법
 
-장면 코드는 `parts/*.js` 에 나뉘어 있다. 고친 뒤 `sh build.sh` 를 실행하면 `lab.js` 로 이어 붙이고 공용 틀(`D:\python_projects\_labkit`)로 `index.html` 을 조립한다. `file://` 로 열면 텍스처가 막히므로 `py -3.12 -m http.server` 로 확인한다.
+장면 코드는 `parts/*.js` 에 나뉘어 있다(사실적 재질은 `parts/02b_real.js`). 고친 뒤 `sh build.sh` 를 실행하면 `lab.js` 로 이어 붙이고 공용 틀(`D:\python_projects\_labkit`)로 `index.html` 을 조립한다. `file://` 로 열면 텍스처가 막히므로 `py -3.12 -m http.server` 로 확인한다.
 
 ## 출처
 
 - 지구 표면 텍스처 `textures/4k_earth_daymap.jpg`: Solar System Scope (https://www.solarsystemscope.com/textures/), CC BY 4.0. 원본은 NASA Blue Marble 자료를 바탕으로 한다.
+- 지구 요철·바다 반사·구름 `textures/2k_earth_normal.jpg`, `2k_earth_specular.png`, `2k_earth_clouds.jpg`(4k 를 2k 로 줄임), 별 배경 `2k_stars_milky_way.jpg`(8k 를 2k 로 줄임): Solar System Scope, CC BY 4.0.
+- 암석 질감 `textures/ph_dark_rock.jpg`(dark_rock), `ph_rock_face.jpg`(rock_face): Poly Haven (https://polyhaven.com), CC0, 1k Diffuse.
 - PREM: A. M. Dziewonski, D. L. Anderson, "Preliminary reference Earth model", Phys. Earth Planet. Inter. 25 (1981).

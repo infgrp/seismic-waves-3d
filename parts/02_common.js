@@ -29,8 +29,9 @@ const ll2v = (lat, lon, R = 1) => { const a = lat * DEG, o = lon * DEG; return n
 const v2ll = (p) => { const n = p.normalizeToNew(); return [Math.asin(clamp(n.y, -1, 1)) / DEG, Math.atan2(n.x, -n.z) / DEG]; };
 let earthTex = null;
 function earthMat() {
+  if (!earthTex) earthTex = texOf("4k_earth_daymap.jpg");
+  if (isReal()) return realEarthMat();
   const m = new B.StandardMaterial("earth", scene);
-  if (!earthTex || earthTex._disposed) earthTex = new B.Texture("textures/4k_earth_daymap.jpg", scene);
   m.diffuseTexture = earthTex; m.emissiveTexture = earthTex; m.emissiveColor = new C3(0.45, 0.45, 0.45); earthTex.level = 1;
   m.specularColor = new C3(0.08, 0.08, 0.08); m.backFaceCulling = false; return m;
 }
@@ -48,12 +49,13 @@ function globeMesh(lonA = -180, lonB = 180, R = RS, nLon = 144, nLat = 72) {
   m.material = earthMat(); earthTex.wrapU = B.Texture.WRAP_ADDRESSMODE; return m;
 }
 // 평면 위의 고리 조각: 점 = r(cos a·ex + sin a·ey)
-function ringSector(name, r0, r1, a0, a1, ex, ey, hex, info, e = 0.62, alpha = 1) {
-  const n = Math.max(6, Math.round((150 * (a1 - a0)) / (2 * Math.PI))), pos = [], nor = [], idx = [], nv = V.Cross(ex, ey);
+function ringSector(name, r0, r1, a0, a1, ex, ey, hex, info, e = 0.62, alpha = 1, real = null) {
+  const n = Math.max(6, Math.round((150 * (a1 - a0)) / (2 * Math.PI))), pos = [], nor = [], idx = [], uvs = [], nv = V.Cross(ex, ey);
   for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n, c = Math.cos(a), s = Math.sin(a);
-    for (const r of [r0, r1]) { pos.push((ex.x * c + ey.x * s) * r, (ex.y * c + ey.y * s) * r, (ex.z * c + ey.z * s) * r); nor.push(nv.x, nv.y, nv.z); } }
+    for (const r of [r0, r1]) { pos.push((ex.x * c + ey.x * s) * r, (ex.y * c + ey.y * s) * r, (ex.z * c + ey.z * s) * r); nor.push(nv.x, nv.y, nv.z); uvs.push((c * r) / RS, (s * r) / RS); } }
   for (let i = 0; i < n; i++) { const k = 2 * i; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-  const m = new B.Mesh(name, scene), vd = new B.VertexData(); vd.positions = pos; vd.normals = nor; vd.indices = idx; vd.applyToMesh(m);
+  const m = new B.Mesh(name, scene), vd = new B.VertexData(); vd.positions = pos; vd.normals = nor; vd.uvs = uvs; vd.indices = idx; vd.applyToMesh(m);
+  if (real && isReal()) { m.material = secMat(real.dim, real.noCore); if (info) m.metadata = { info }; else m.isPickable = false; return m; }
   const mat = own("rs_" + name, hex, 1); mat.disableLighting = true; mat.backFaceCulling = false; mat.specularColor = new C3(0, 0, 0); if (alpha < 1) mat.alpha = alpha;
   m.material = mat; if (info) m.metadata = { info }; else m.isPickable = false; return m;
 }
@@ -100,15 +102,15 @@ const A1 = (W0 + 45) * DEG - Math.PI / 2, T1 = v3(0, 1.1, 0);   // 모든 단계
 const CAM1 = [[T1, 31, A1, 1.18], [T1, 31, A1 - 0.2, 1.2], [T1, 31, A1, 1.15], [T1, 31, A1 + 0.14, 1.22], [T1, 31, A1, 1.3], [T1, 31, A1 + 0.25, 1.2]];
 const HL1 = [[], ["crust"], ["uman", "lman"], ["ocore"], ["icore"], []];
 function buildStruct() {
-  S1 = { mats: {}, lines: [] };
-  const g = globeMesh(W0 + 90, W0 + 360); g.metadata = { info: INFO.surf };
+  realReset(); S1 = { mats: {}, lines: [] };
+  const g = globeMesh(W0 + 90, W0 + 360); g.metadata = { info: INFO.surf }; dressGlobe(g, { lonA: W0 + 90, lonB: W0 + 360 });
   for (const lon of [W0, W0 + 90]) {
     const ex = ll2v(0, lon), ey = UPV.clone();
-    for (const [k, r0, r1, hex] of LAYERS) { const m = ringSector(k + lon, r0 * KM, r1 * KM, -Math.PI / 2, Math.PI / 2, ex, ey, hex, INFO[k], 0.6); (S1.mats[k] = S1.mats[k] || []).push(m.material); }
+    for (const [k, r0, r1, hex] of LAYERS) { const m = ringSector(k + lon, r0 * KM, r1 * KM, -Math.PI / 2, Math.PI / 2, ex, ey, hex, INFO[k], 0.6, 1, { dim: 1 }); (S1.mats[k] = S1.mats[k] || []).push(m.material); }
     // 불연속면 선
     for (const [r, key] of [[6346.6, "moho"], [3480, "cmb"], [1221.5, "icb"]]) { const pts = []; for (let i = 0; i <= 64; i++) { const a = -Math.PI / 2 + (Math.PI * i) / 64; pts.push(ex.scale(Math.cos(a) * r * KM * 1.001).add(ey.scale(Math.sin(a) * r * KM * 1.001)).add(V.Cross(ey, ex).scale(lon === W0 ? -0.01 : 0.01))); } const l = lineOf(pts, "#ffffff", 0.0); S1.lines.push(l); }
   }
-  const ic = B.MeshBuilder.CreateSphere("icb", { diameter: 2 * 1221.5 * KM, segments: 32 }, scene); ic.material = own("icS", "#ffe07a", 0.6); ic.metadata = { info: INFO.icore }; S1.mats.icore.push(ic.material);
+  const ic = B.MeshBuilder.CreateSphere("icb", { diameter: 2 * 1221.5 * KM, segments: 32 }, scene); ic.material = isReal() ? secMat(1) : own("icS", "#ffe07a", 0.6); ic.metadata = { info: INFO.icore }; S1.mats.icore.push(ic.material);
   const dir = (lon, el, r) => ll2v(el, lon, r * KM), mid = W0 + 45;
   tag("지각 <small>5~35 km · 실제 비율로는 선처럼 얇다</small>", () => (stageIdx(TL.t) === 1 || stageIdx(TL.t) === 0 ? dir(W0, 38, 6420) : null), "hot");
   tag("상부 맨틀 <small>~660 km</small>", dir(W0, 52, 6020), ""); tag("하부 맨틀 <small>~2900 km</small>", dir(W0, 24, 4600), "");
@@ -120,7 +122,7 @@ function buildStruct() {
 }
 function updStruct(t) {
   const i = stageIdx(t), pulse = 0.22 + 0.18 * Math.sin(t * 4);
-  for (const [k] of LAYERS) for (const m of S1.mats[k]) flash(m, HL1[i].includes(k) ? pulse : 0, "#ffffff");
+  for (const [k] of LAYERS) for (const m of S1.mats[k]) hl(m, HL1[i].includes(k) ? pulse * (isReal() ? 0.7 : 1) : 0);
   S1.lines.forEach((l) => (l.alpha = i === 5 ? 0.6 + 0.4 * Math.sin(t * 5) : 0.25));
 }
 function graphStruct(t) {

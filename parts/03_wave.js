@@ -45,12 +45,12 @@ const ST2N = [
   { n: "지구 반대편 도착", t0: 17, d: "P파가 지구 반대편(진앙 거리 180°)까지 도착했다." },
   { n: "S파도 모든 곳에", t0: 24.5, d: "S파도 모든 곳에 도착한다. 실제 지구에서 암영대가 관측된다는 사실이 <b>액체 외핵이 있다</b>는 증거이다." }];
 function buildWave() {
-  const w = calcWave(Q.depth, Q.core); Wv = { w, q: targetQuat(), cut: new B.TransformNode("cut", scene), all: new B.TransformNode("all", scene), stn: [] };
+  realReset(); const w = calcWave(Q.depth, Q.core); Wv = { w, q: targetQuat(), cut: new B.TransformNode("cut", scene), all: new B.TransformNode("all", scene), stn: [] };
   TABS.wave.stages = Q.core ? ST2 : ST2N; TABS.wave.dur = Q.core ? 27 : 32;
-  const g = globeMesh(); g.rotationQuaternion = Wv.q.clone(); clipFront(g, () => !Q.whole); Wv.globe = g;
+  const g = globeMesh(); g.rotationQuaternion = Wv.q.clone(); clipFront(g, () => !Q.whole); Wv.globe = g; dressGlobe(g, { clip: () => !Q.whole, spin: true, show: () => Q.whole });
   // 단면
   for (const [k, r0, r1, , hex] of LAYERS) {
-    const core = k === "icore" || k === "ocore", m = ringSector("f" + k, r0 * KM, r1 * KM, 0, 2 * Math.PI, AX, UPV, !Q.core && core ? LAYERS[2][4] : hex, !Q.core && core ? "<b>가상의 맨틀</b> — 외핵이 없다고 가정한 지구. 고체 맨틀이 중심까지 이어지고 속도가 깊이에 따라 조금씩 늘어난다고 두었다." : INFO[k], 0.75);
+    const core = k === "icore" || k === "ocore", m = ringSector("f" + k, r0 * KM, r1 * KM, 0, 2 * Math.PI, AX, UPV, !Q.core && core ? LAYERS[2][4] : hex, !Q.core && core ? "<b>가상의 맨틀</b> — 외핵이 없다고 가정한 지구. 고체 맨틀이 중심까지 이어지고 속도가 깊이에 따라 조금씩 늘어난다고 두었다." : INFO[k], 0.75, 1, { dim: 0.5, noCore: !Q.core });
     m.parent = Wv.cut;
   }
   if (Q.core) for (const r of [3480, 1221.5]) { const l = lineOf(circlePts(v3(0, 0, -1), 90, r * KM), "#ffffff", 0.35); l.position.z = -0.012; l.parent = Wv.cut; }
